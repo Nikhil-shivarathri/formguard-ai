@@ -1,0 +1,18 @@
+# Environments
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.venv/
+backend/formguard.db
+backend/tmp_uploads/
+backend/tests/test_formguard.db
+
+# Node / Frontend
+node_modules/
+formguard-ai/node_modules/
+formguard-ai/dist/
+*.local

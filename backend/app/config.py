@@ -1,0 +1,71 @@
+"""Application configuration loaded exclusively on the backend."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent  # project root
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+# Load root .env then backend/.env (never load frontend .env)
+load_dotenv(BASE_DIR / ".env", override=False)
+load_dotenv(BACKEND_DIR / ".env", override=False)
+
+
+def _resolve_database_url() -> str:
+    raw = os.getenv(
+        "DATABASE_URL",
+        f"sqlite:///{(BACKEND_DIR / 'formguard.db').as_posix()}",
+    ).strip()
+    if raw.startswith("sqlite:///./"):
+        rel = raw[len("sqlite:///./"):]
+        abs_path = (BASE_DIR / rel).resolve()
+        abs_path.parent.mkdir(parents=True, exist_ok=True)
+        return f"sqlite:///{abs_path.as_posix()}"
+    if raw.startswith("postgres://"):
+        return "postgresql+psycopg://" + raw[len("postgres://"):]
+    if raw.startswith("postgresql://"):
+        return "postgresql+psycopg://" + raw[len("postgresql://"):]
+    return raw
+
+
+class Settings:
+    """Centralized backend configuration."""
+
+    APP_NAME: str = "FormGuard AI API"
+    APP_VERSION: str = "1.0.0"
+
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
+    GEMINI_TIMEOUT_SECONDS: float = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "30.0"))
+    GEMINI_MAX_RETRIES: int = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+
+    DATABASE_URL: str = _resolve_database_url()
+
+    MAX_FILE_SIZE_MB: int = int(os.getenv("MAX_FILE_SIZE_MB", "20"))
+    MAX_FILE_SIZE_BYTES: int = MAX_FILE_SIZE_MB * 1024 * 1024
+    TEMP_RETENTION_SECONDS: int = int(os.getenv("TEMP_RETENTION_SECONDS", "1800"))
+    TEMP_STORAGE_DIR: Path = Path(
+        os.getenv(
+            "TEMP_STORAGE_DIR",
+            (Path(tempfile.gettempdir()) / "formguard_tmp_uploads").as_posix(),
+        )
+    )
+
+    TESSERACT_CMD: str = os.getenv("TESSERACT_CMD", "").strip()
+
+    CORS_ORIGINS: list[str] = [
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if origin.strip()
+    ]
+
+
+settings = Settings()
+settings.TEMP_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
