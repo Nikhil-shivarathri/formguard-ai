@@ -16,10 +16,19 @@ load_dotenv(BACKEND_DIR / ".env", override=False)
 
 
 def _resolve_database_url() -> str:
-    raw = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(BACKEND_DIR / 'formguard.db').as_posix()}",
-    ).strip()
+    default_sqlite = f"sqlite:///{(BACKEND_DIR / 'formguard.db').as_posix()}"
+    raw = os.getenv("DATABASE_URL", default_sqlite).strip()
+
+    # Clean common accidental copy-paste wrappers from cloud dashboards
+    if raw.startswith("DATABASE_URL="):
+        raw = raw[len("DATABASE_URL="):].strip()
+    if raw.startswith("psql "):
+        raw = raw[len("psql "):].strip()
+    raw = raw.strip("'\"").strip()
+
+    if not raw:
+        raw = default_sqlite
+
     if raw.startswith("sqlite:///./"):
         rel = raw[len("sqlite:///./"):]
         abs_path = (BASE_DIR / rel).resolve()
