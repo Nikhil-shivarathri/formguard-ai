@@ -122,3 +122,5 @@ npm run build
 - **OCR Availability**: Local image/scanned-PDF OCR uses Tesseract when installed on the host OS, with optional consent-gated Gemini multimodal OCR fallback. If neither is available, FormGuard flags low extraction confidence transparently rather than fabricating text.
 - **No Automated Original File Mutation**: Original uploaded PDFs/DOCX/images are never altered; user-confirmed corrections are tracked in the `Corrections` audit log and exported in the final ReportLab PDF summary.
 - **Disclaimer**: FormGuard AI assists with pre-submission document review and does not guarantee application acceptance or replace official/legal advice.
+
+Devloper Name - Nikhil , Rakesh
