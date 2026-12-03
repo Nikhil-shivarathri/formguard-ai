@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 from dotenv import load_dotenv
+from sqlalchemy.engine.url import make_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # project root
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -33,12 +35,27 @@ def _resolve_database_url() -> str:
         rel = raw[len("sqlite:///./"):]
         abs_path = (BASE_DIR / rel).resolve()
         abs_path.parent.mkdir(parents=True, exist_ok=True)
-        return f"sqlite:///{abs_path.as_posix()}"
-    if raw.startswith("postgres://"):
-        return "postgresql+psycopg://" + raw[len("postgres://"):]
-    if raw.startswith("postgresql://"):
-        return "postgresql+psycopg://" + raw[len("postgresql://"):]
-    return raw
+        resolved = f"sqlite:///{abs_path.as_posix()}"
+    elif raw.startswith("postgres://"):
+        resolved = "postgresql+psycopg://" + raw[len("postgres://"):]
+    elif raw.startswith("postgresql://"):
+        resolved = "postgresql+psycopg://" + raw[len("postgresql://"):]
+    else:
+        resolved = raw
+
+    try:
+        parsed = make_url(resolved)
+        if not parsed.drivername:
+            raise ValueError("Missing SQLAlchemy driver/scheme")
+        return resolved
+    except Exception as exc:
+        scheme = resolved.split("://", 1)[0] if "://" in resolved else "<no-scheme>"
+        print(
+            f"[FormGuard Config Warning] Invalid DATABASE_URL (scheme={scheme!r}, len={len(resolved)}, err={type(exc).__name__}). "
+            "Falling back to local SQLite. Check DATABASE_URL in environment settings.",
+            file=sys.stderr,
+        )
+        return default_sqlite
 
 
 class Settings:
